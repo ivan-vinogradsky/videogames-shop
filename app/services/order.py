@@ -2,8 +2,8 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from app.exceptions.http import NotFoundError, PermissionDeniedError
-from app.models.order import Order, OrderItem
+from app.exceptions.http import ConflictError, NotFoundError, PermissionDeniedError
+from app.models.order import Order, OrderItem, OrderStatus
 from app.models.user import User, UserRole
 from app.repositories.cart import CartRepository
 from app.repositories.order import OrderRepository
@@ -35,11 +35,16 @@ class OrderService:
         cart_items = list(self.cart.list_for_user(user.id))
         if not cart_items:
             raise NotFoundError("Корзина пуста")
+
         total = decimal_sum(
             [item.game.final_price * Decimal(item.quantity) for item in cart_items],
         )
+        if Decimal(user.balance or 0) < total:
+            raise ConflictError("Недостаточно средств на балансе")
+
         order = Order(
             user_id=user.id,
+            status=OrderStatus.paid,
             total_amount=total,
             customer_name=payload.customer_name,
             customer_email=payload.customer_email,
@@ -56,6 +61,7 @@ class OrderService:
                 for item in cart_items
             ],
         )
+        user.balance = Decimal(user.balance or 0) - total
         self.orders.add(order)
         self.cart.clear(user.id)
         self.db.commit()
@@ -66,6 +72,15 @@ class OrderService:
         order = self.orders.get(order_id)
         if not order:
             raise NotFoundError("Заказ не найден")
+
+        previous_status = order.status
+        if previous_status != OrderStatus.cancelled and payload.status == OrderStatus.cancelled:
+            order.user.balance = Decimal(order.user.balance or 0) + Decimal(order.total_amount)
+        elif previous_status == OrderStatus.cancelled and payload.status != OrderStatus.cancelled:
+            if Decimal(order.user.balance or 0) < Decimal(order.total_amount):
+                raise ConflictError("Недостаточно средств для повторного списания после отмены")
+            order.user.balance = Decimal(order.user.balance or 0) - Decimal(order.total_amount)
+
         order.status = payload.status
         self.db.commit()
         self.db.refresh(order)

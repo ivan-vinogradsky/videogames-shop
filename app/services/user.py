@@ -1,6 +1,5 @@
 from sqlalchemy.orm import Session
 
-from app.core.security import hash_password
 from app.exceptions.http import ConflictError, NotFoundError
 from app.models.user import User
 from app.repositories.user import UserRepository
@@ -22,13 +21,6 @@ class UserService:
             if existing and existing.id != user.id:
                 raise ConflictError("Email уже используется")
             user.email = email
-        if username := data.get("username"):
-            existing = self.users.get_by_username(username)
-            if existing and existing.id != user.id:
-                raise ConflictError("Username уже используется")
-            user.username = username
-        if password := data.get("password"):
-            user.hashed_password = hash_password(password)
         self.db.commit()
         self.db.refresh(user)
         return user

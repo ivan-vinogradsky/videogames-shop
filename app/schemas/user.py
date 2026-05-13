@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, EmailStr, Field
 
@@ -19,8 +20,6 @@ class UserLogin(BaseModel):
 
 class UserUpdate(BaseModel):
     email: EmailStr | None = None
-    username: str | None = Field(default=None, min_length=3, max_length=80)
-    password: str | None = Field(default=None, min_length=6, max_length=128)
 
 
 class AdminUserUpdate(BaseModel):
@@ -34,17 +33,8 @@ class UserRead(ORMModel):
     id: int
     email: EmailStr
     username: str
+    balance: Decimal
     role: UserRole
     is_active: bool
     created_at: datetime
     updated_at: datetime
-
-
-class TokenResponse(BaseModel):
-    access_token: str
-    refresh_token: str
-    token_type: str = "bearer"
-
-
-class RefreshTokenRequest(BaseModel):
-    refresh_token: str

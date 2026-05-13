@@ -8,4 +8,5 @@ class StatisticsRead(BaseModel):
     games_count: int
     orders_count: int
     reviews_count: int
+    pending_top_ups_count: int
     revenue_total: Decimal

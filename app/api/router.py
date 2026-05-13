@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.routes import admin, auth, cart, favorites, games, genres, orders, platforms, reviews, users
+from app.api.routes import admin, auth, cart, favorites, games, genres, orders, platforms, reviews, users, wallet
 
 
 api_router = APIRouter()
@@ -16,6 +16,8 @@ api_router.include_router(cart.router, prefix="/cart", tags=["Cart"])
 api_router.include_router(favorites.router, prefix="/favorites", tags=["Favorites"])
 api_router.include_router(orders.router, prefix="/orders", tags=["Orders"])
 api_router.include_router(orders.admin_router, prefix="/admin/orders", tags=["Admin orders"])
+api_router.include_router(wallet.router, tags=["Wallet"])
+api_router.include_router(wallet.admin_router, prefix="/admin", tags=["Admin wallet"])
 api_router.include_router(reviews.router, tags=["Reviews"])
 api_router.include_router(reviews.admin_router, prefix="/admin/reviews", tags=["Admin reviews"])
 api_router.include_router(admin.router, prefix="/admin", tags=["Admin"])
