@@ -17,6 +17,9 @@ class Genre(Base):
         back_populates="genres",
     )
 
+    def __str__(self) -> str:
+        return self.name
+
 
 class Platform(Base):
     __tablename__ = "platforms"
@@ -31,6 +34,9 @@ class Platform(Base):
         back_populates="platforms",
     )
 
+    def __str__(self) -> str:
+        return self.name
+
 
 class Publisher(Base):
     __tablename__ = "publishers"
@@ -40,6 +46,9 @@ class Publisher(Base):
 
     games = relationship("Game", back_populates="publisher")
 
+    def __str__(self) -> str:
+        return self.name
+
 
 class Developer(Base):
     __tablename__ = "developers"
@@ -48,3 +57,6 @@ class Developer(Base):
     name: Mapped[str] = mapped_column(String(160), unique=True, index=True)
 
     games = relationship("Game", back_populates="developer")
+
+    def __str__(self) -> str:
+        return self.name

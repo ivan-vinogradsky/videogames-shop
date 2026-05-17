@@ -100,6 +100,9 @@ class Game(Base):
         discount = Decimal(100 - self.discount_percent) / Decimal(100)
         return (self.price * discount).quantize(Decimal("0.01"))
 
+    def __str__(self) -> str:
+        return self.title
+
 
 class GameScreenshot(Base):
     __tablename__ = "game_screenshots"
@@ -113,3 +116,6 @@ class GameScreenshot(Base):
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     game = relationship("Game", back_populates="screenshots")
+
+    def __str__(self) -> str:
+        return f"{self.game_id}: screenshot #{self.sort_order}"

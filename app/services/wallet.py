@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.exceptions.http import ConflictError, NotFoundError, ValidationAppError
 from app.models.user import User
 from app.models.wallet import TopUpRequest, TopUpStatus
+from app.repositories.user import UserRepository
 from app.repositories.wallet import TopUpRequestRepository
 from app.schemas.wallet import TopUpRequestCreate, TopUpRequestStatusUpdate
 
@@ -14,6 +15,7 @@ class WalletService:
     def __init__(self, db: Session) -> None:
         self.db = db
         self.requests = TopUpRequestRepository(db)
+        self.users = UserRepository(db)
 
     def list_for_user(self, user: User) -> list[TopUpRequest]:
         return list(self.requests.list_for_user(user.id))
@@ -42,9 +44,13 @@ class WalletService:
         payload: TopUpRequestStatusUpdate,
         admin: User,
     ) -> TopUpRequest:
-        request = self.requests.get(request_id)
+        request = self.requests.get_for_update(request_id)
         if not request:
             raise NotFoundError("Заявка на пополнение не найдена")
+        locked_user = self.users.get_by_id_for_update(request.user_id)
+        if not locked_user:
+            raise NotFoundError("User not found")
+
         if request.status != TopUpStatus.pending:
             raise ConflictError("Заявка уже обработана")
         if payload.status == TopUpStatus.pending:
@@ -56,7 +62,7 @@ class WalletService:
         request.reviewed_at = datetime.now(UTC)
 
         if payload.status == TopUpStatus.approved:
-            request.user.balance = Decimal(request.user.balance or 0) + Decimal(request.amount)
+            locked_user.balance = Decimal(locked_user.balance or 0) + Decimal(request.amount)
 
         self.db.commit()
         return self.requests.get(request.id) or request

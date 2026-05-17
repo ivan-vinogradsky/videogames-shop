@@ -1,6 +1,10 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
+from app.admin import setup_sqladmin
 from app.api.router import api_router
 from app.core.config import get_settings
 from app.exceptions.handlers import register_exception_handlers
@@ -26,6 +30,11 @@ app.add_middleware(
 
 register_exception_handlers(app)
 app.include_router(api_router, prefix=settings.api_prefix)
+setup_sqladmin(app)
+
+media_dir = Path(settings.media_dir)
+media_dir.mkdir(parents=True, exist_ok=True)
+app.mount(settings.media_url_prefix, StaticFiles(directory=media_dir), name="media")
 
 
 @app.get("/health", tags=["Health"])

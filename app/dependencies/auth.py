@@ -1,7 +1,7 @@
-from fastapi import Depends
-from fastapi.security import OAuth2PasswordBearer
+from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.security import decode_token
 from app.db.session import get_db
 from app.exceptions.http import AuthenticationError, PermissionDeniedError
@@ -9,16 +9,19 @@ from app.models.user import User, UserRole
 from app.repositories.user import UserRepository
 
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
-
-
 def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    request: Request,
     db: Session = Depends(get_db),
 ) -> User:
+    settings = get_settings()
+    token = request.cookies.get(settings.auth_access_cookie_name)
+    if not token:
+        raise AuthenticationError("Требуется авторизация")
+
     payload = decode_token(token)
     if not payload or payload.get("typ") != "access":
         raise AuthenticationError("Требуется авторизация")
+
     user = UserRepository(db).get_by_id(int(payload["sub"]))
     if not user or not user.is_active:
         raise AuthenticationError("Пользователь не найден или отключен")

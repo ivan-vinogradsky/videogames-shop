@@ -6,7 +6,7 @@ from app.dependencies.auth import get_current_user, require_admin
 from app.models.review import Review
 from app.models.user import User
 from app.schemas.common import MessageResponse
-from app.schemas.review import ReviewCreate, ReviewRead, ReviewUpdate
+from app.schemas.review import ReviewCreate, ReviewEligibilityRead, ReviewRead, ReviewUpdate
 from app.services.review import ReviewService
 
 
@@ -17,6 +17,15 @@ admin_router = APIRouter(dependencies=[Depends(require_admin)])
 @router.get("/games/{game_id}/reviews", response_model=list[ReviewRead])
 def list_reviews(game_id: int, db: Session = Depends(get_db)) -> list[Review]:
     return ReviewService(db).list_for_game(game_id)
+
+
+@router.get("/games/{game_id}/reviews/eligibility", response_model=ReviewEligibilityRead)
+def review_eligibility(
+    game_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ReviewEligibilityRead:
+    return ReviewService(db).eligibility(current_user, game_id)
 
 
 @router.post(

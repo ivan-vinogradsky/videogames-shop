@@ -50,6 +50,9 @@ class Order(Base):
         cascade="all, delete-orphan",
     )
 
+    def __str__(self) -> str:
+        return f"Order #{self.id}"
+
 
 class OrderItem(Base):
     __tablename__ = "order_items"
@@ -63,3 +66,6 @@ class OrderItem(Base):
 
     order = relationship("Order", back_populates="items")
     game = relationship("Game", back_populates="order_items")
+
+    def __str__(self) -> str:
+        return self.title_snapshot

@@ -29,3 +29,6 @@ class CartItem(Base):
     @property
     def subtotal(self) -> Decimal:
         return (self.game.final_price * Decimal(self.quantity)).quantize(Decimal("0.01"))
+
+    def __str__(self) -> str:
+        return f"{self.user_id}:{self.game_id} x{self.quantity}"

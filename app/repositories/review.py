@@ -47,7 +47,12 @@ class ReviewRepository:
         return self.db.scalar(select(func.count(Review.id)).where(Review.game_id == game_id)) or 0
 
     def average_for_game(self, game_id: int) -> float:
-        return self.db.scalar(select(func.coalesce(func.avg(Review.rating), 0)).where(Review.game_id == game_id)) or 0
+        return self.db.scalar(
+            select(func.coalesce(func.avg(Review.rating), 0)).where(
+                Review.game_id == game_id,
+                Review.is_approved.is_(True),
+            ),
+        ) or 0
 
     def add(self, review: Review) -> Review:
         self.db.add(review)

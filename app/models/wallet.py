@@ -48,3 +48,6 @@ class TopUpRequest(Base):
         back_populates="reviewed_top_up_requests",
         foreign_keys=[reviewed_by_id],
     )
+
+    def __str__(self) -> str:
+        return f"Top-up #{self.id}: {self.amount}"

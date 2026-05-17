@@ -31,3 +31,10 @@ class ReviewRead(ORMModel):
     is_approved: bool
     created_at: datetime
     updated_at: datetime
+
+
+class ReviewEligibilityRead(BaseModel):
+    can_review: bool
+    has_review: bool
+    has_purchased: bool
+    message: str

@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from app.exceptions.http import ConflictError, NotFoundError
+from app.exceptions.http import ConflictError, NotFoundError, ValidationAppError
 from app.models.game import Game
 from app.models.taxonomy import Developer, Genre, Platform, Publisher
 from app.repositories.game import GameRepository
@@ -65,6 +65,12 @@ class GameService:
         return game
 
     def create_game(self, payload: GameCreate) -> Game:
+        genres = self._list_taxonomy_by_ids(self.genres, payload.genre_ids, "Genres")
+        platforms = self._list_taxonomy_by_ids(
+            self.platforms,
+            payload.platform_ids,
+            "Platforms",
+        )
         slug = self._unique_slug(payload.slug or payload.title)
         developer = self.developers.find_or_create(payload.developer_name)
         publisher = self.publishers.find_or_create(payload.publisher_name)
@@ -85,8 +91,8 @@ class GameService:
         self.db.flush()
         self.games.set_relations(
             game,
-            genres=self.genres.list_by_ids(payload.genre_ids),
-            platforms=self.platforms.list_by_ids(payload.platform_ids),
+            genres=genres,
+            platforms=platforms,
             developer=developer,
             publisher=publisher,
             screenshot_urls=payload.screenshot_urls,
@@ -130,14 +136,21 @@ class GameService:
             publisher = self.publishers.find_or_create(data["publisher_name"])
             game.publisher = publisher
 
+        genres = (
+            self._list_taxonomy_by_ids(self.genres, data["genre_ids"], "Genres")
+            if "genre_ids" in data
+            else None
+        )
+        platforms = (
+            self._list_taxonomy_by_ids(self.platforms, data["platform_ids"], "Platforms")
+            if "platform_ids" in data
+            else None
+        )
+
         self.games.set_relations(
             game,
-            genres=self.genres.list_by_ids(data["genre_ids"]) if "genre_ids" in data else None,
-            platforms=(
-                self.platforms.list_by_ids(data["platform_ids"])
-                if "platform_ids" in data
-                else None
-            ),
+            genres=genres,
+            platforms=platforms,
             developer=developer,
             publisher=publisher,
             screenshot_urls=data.get("screenshot_urls") if "screenshot_urls" in data else None,
@@ -166,3 +179,16 @@ class GameService:
             slug = f"{base}-{counter}"
             counter += 1
         return slug
+
+    def _list_taxonomy_by_ids(
+        self,
+        repository: TaxonomyRepository,
+        ids: list[int],
+        label: str,
+    ) -> list[Genre] | list[Platform]:
+        items = repository.list_by_ids(ids)
+        missing_ids = sorted(set(ids) - {item.id for item in items})
+        if missing_ids:
+            values = ", ".join(str(item_id) for item_id in missing_ids)
+            raise ValidationAppError(f"{label} not found: {values}")
+        return items

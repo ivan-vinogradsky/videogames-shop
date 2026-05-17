@@ -1,0 +1,80 @@
+{% extends "sqladmin_original/layout.html" %}
+
+{% block tail %}
+{{ super() }}
+<script>
+  (() => {
+    const exactText = new Map([
+      ['Actions', 'Действия'],
+      ['Cancel', 'Отмена'],
+      ['Column', 'Поле'],
+      ['Delete', 'Удалить'],
+      ['Delete selected items', 'Удалить выбранные записи'],
+      ['Edit', 'Редактировать'],
+      ['Export', 'Экспорт'],
+      ['Filters', 'Фильтры'],
+      ['Go Back', 'Назад'],
+      ['Logout', 'Выйти'],
+      ['Please confirm', 'Подтверждение'],
+      ['Save', 'Сохранить'],
+      ['Save and add another', 'Сохранить и добавить ещё'],
+      ['Save and continue editing', 'Сохранить и продолжить'],
+      ['Save as new', 'Сохранить как новую запись'],
+      ['Search', 'Найти'],
+      ['Show', 'Показывать'],
+      ['Value', 'Значение'],
+      ['View', 'Просмотр'],
+      ['next', 'вперёд'],
+      ['prev', 'назад'],
+      ['/ Page', '/ стр.'],
+    ])
+
+    const translateText = (text) => {
+      const trimmed = text.trim()
+      if (!trimmed) return text
+      if (exactText.has(trimmed)) return text.replace(trimmed, exactText.get(trimmed))
+      if (trimmed.startsWith('+ New ')) {
+        return text.replace('+ New ', '+ Добавить: ')
+      }
+      if (trimmed.startsWith('New ')) {
+        return text.replace('New ', 'Создать: ')
+      }
+      if (trimmed.startsWith('Edit ')) {
+        return text.replace('Edit ', 'Редактировать: ')
+      }
+      return text
+    }
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (node.parentElement?.closest('script, style')) return NodeFilter.FILTER_REJECT
+        return NodeFilter.FILTER_ACCEPT
+      },
+    })
+    const nodes = []
+    while (walker.nextNode()) nodes.push(walker.currentNode)
+    nodes.forEach((node) => {
+      node.nodeValue = translateText(node.nodeValue)
+    })
+
+    document.querySelectorAll('[title]').forEach((element) => {
+      const title = element.getAttribute('title')
+      if (exactText.has(title)) element.setAttribute('title', exactText.get(title))
+    })
+
+    document.querySelectorAll('[placeholder]').forEach((element) => {
+      const placeholder = element.getAttribute('placeholder')
+      if (placeholder && placeholder.startsWith('Search: ')) {
+        element.setAttribute('placeholder', placeholder.replace('Search: ', 'Поиск: '))
+      }
+    })
+
+    document.querySelectorAll('.card-footer p.text-muted').forEach((element) => {
+      if (!element.textContent.trim().startsWith('Showing')) return
+      const values = Array.from(element.querySelectorAll('span')).map((span) => span.textContent)
+      if (values.length < 3) return
+      element.innerHTML = `Показано <span>${values[0]}</span>–<span>${values[1]}</span> из <span>${values[2]}</span> записей`
+    })
+  })()
+</script>
+{% endblock %}

@@ -17,6 +17,14 @@ class TopUpRequestRepository:
             .options(selectinload(TopUpRequest.user)),
         )
 
+    def get_for_update(self, request_id: int) -> TopUpRequest | None:
+        return self.db.scalar(
+            select(TopUpRequest)
+            .where(TopUpRequest.id == request_id)
+            .with_for_update()
+            .execution_options(populate_existing=True),
+        )
+
     def list_for_user(self, user_id: int) -> Sequence[TopUpRequest]:
         return self.db.scalars(
             select(TopUpRequest)

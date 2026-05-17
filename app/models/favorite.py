@@ -23,3 +23,6 @@ class Favorite(Base):
 
     user = relationship("User", back_populates="favorites")
     game = relationship("Game", back_populates="favorites")
+
+    def __str__(self) -> str:
+        return f"{self.user_id}:{self.game_id}"

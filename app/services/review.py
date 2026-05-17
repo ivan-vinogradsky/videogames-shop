@@ -4,8 +4,9 @@ from app.exceptions.http import ConflictError, NotFoundError, PermissionDeniedEr
 from app.models.review import Review
 from app.models.user import User, UserRole
 from app.repositories.game import GameRepository
+from app.repositories.order import OrderRepository
 from app.repositories.review import ReviewRepository
-from app.schemas.review import ReviewCreate, ReviewUpdate
+from app.schemas.review import ReviewCreate, ReviewEligibilityRead, ReviewUpdate
 from app.services.game import GameService
 
 
@@ -14,6 +15,7 @@ class ReviewService:
         self.db = db
         self.reviews = ReviewRepository(db)
         self.games = GameRepository(db)
+        self.orders = OrderRepository(db)
 
     def list_for_game(self, game_id: int) -> list[Review]:
         if not self.games.get(game_id):
@@ -23,10 +25,35 @@ class ReviewService:
     def list_all(self) -> list[Review]:
         return list(self.reviews.list_all())
 
+    def eligibility(self, user: User, game_id: int) -> ReviewEligibilityRead:
+        game = self.games.get(game_id)
+        if not game or not game.is_active:
+            raise NotFoundError("Игра не найдена")
+
+        has_review = bool(self.reviews.get_for_user_game(user.id, game_id))
+        has_purchased = self.orders.user_has_paid_game(user.id, game_id)
+        can_review = has_review or has_purchased
+
+        if has_review:
+            message = "Вы уже оставили отзыв и можете его редактировать"
+        elif has_purchased:
+            message = "Покупка подтверждена, отзыв доступен"
+        else:
+            message = "Отзыв можно оставить только после покупки игры"
+
+        return ReviewEligibilityRead(
+            can_review=can_review,
+            has_review=has_review,
+            has_purchased=has_purchased,
+            message=message,
+        )
+
     def create(self, user: User, game_id: int, payload: ReviewCreate) -> Review:
         game = self.games.get(game_id)
         if not game or not game.is_active:
             raise NotFoundError("Игра не найдена")
+        if not self.orders.user_has_paid_game(user.id, game_id):
+            raise PermissionDeniedError("Отзыв можно оставить только после покупки игры")
         if self.reviews.get_for_user_game(user.id, game_id):
             raise ConflictError("Вы уже оставили отзыв на эту игру")
         review = Review(
